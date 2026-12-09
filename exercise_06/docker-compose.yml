@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  gateway:
+    image: nginx:alpine
+    container_name: api-gateway
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - user-service
+      - order-service
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  user-service:
+    image: my-user-api
+    container_name: user-service
+    depends_on:
+      - db
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  order-service:
+    image: my-order-api
+    container_name: order-service
+    depends_on:
+      - db
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  db:
+    image: postgres:15
+    container_name: postgres-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 1234
+      POSTGRES_DB: microservices_db
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - app-network
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+    driver: local
+
+networks:
+  app-network:
+    driver: bridge
